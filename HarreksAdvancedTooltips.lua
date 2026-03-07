@@ -217,7 +217,7 @@ if TooltipDataProcessor then
     TooltipDataProcessor.AddTooltipPostCall(TooltipDataProcessor.AllTypes, function(tooltip, data)
         if not data or issecretvalue(data.type) then return end
 
-        if data.type == Enum.TooltipDataType.Spell and C_SpellBook.IsSpellInSpellBook(data.id) then
+        if data.type == Enum.TooltipDataType.Spell and not issecretvalue(data.id) and C_SpellBook.IsSpellInSpellBook(data.id) then
             SearchTreeCached(data.id, tooltip)
         elseif data.type == Enum.TooltipDataType.Macro and data.lines[1].tooltipID and C_SpellBook.IsSpellInSpellBook(data.lines[1].tooltipID) then
             SearchTreeCached(data.lines[1].tooltipID, tooltip)
