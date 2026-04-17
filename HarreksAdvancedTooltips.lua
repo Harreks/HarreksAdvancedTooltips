@@ -1,3 +1,25 @@
+local addonName, NS = ...
+local version = C_AddOns.GetAddOnMetadata(addonName, 'Version')
+HATDB = HATDB or {}
+
+--Settings Menu
+local settings = {
+    {
+        key = "useModifier",
+        ddKey = 'modifierKey',
+        type = "checkbox-dropdown",
+        text = "Use Modifier",
+        default = false,
+        ddDefault = 'shift',
+        items = {
+            { text = 'Shift', value = 'shift' },
+            { text = 'Control', value = 'ctrl' },
+            { text = 'Alt', value = 'alt' }
+        },
+        tooltip = "Only show the extra information when a modifier key is pressed."
+    }
+}
+
 --Edge cases: some talents buff a specific spell but don't mention that spell in the description, this is a list of them
 local talentsMissingName = {
     ----Preservation Evoker
@@ -181,16 +203,48 @@ end
 -- Once on login
 local f = CreateFrame("Frame")
 f:RegisterEvent("PLAYER_LOGIN")
+f:RegisterEvent("ADDON_LOADED")
 f:RegisterEvent("TRAIT_CONFIG_UPDATED")
-f:SetScript("OnEvent", function(_, event)
-    if event == "PLAYER_LOGIN" then
-        HATDB = HATDB or {}
+f:SetScript("OnEvent", function(_, event, loadedAddonName)
+    if event == 'ADDON_LOADED' and loadedAddonName == 'HarreksAdvancedTooltips' then
+        local HAUS = HarreksAdvancedUiSuite or {}
+        local parent = HAUS and HAUS.settingsCategory or nil
+        local LAMB = NS.LibAdvancedMenuBuilder
+        local category = LAMB.CreateOptionsPanel(settings, HATDB, 'Advanced Tooltips ' .. version, 'vertical', parent)
+
+        if HAUS then
+            HAUS.RegisterComponent('HarreksAdvancedTooltips', version, category.ID)
+        end
+
+        SLASH_HARREKSADVANCEDTOOLTIPS1 = '/hat'
+        SlashCmdList.HARREKSADVANCEDTOOLTIPS = function(msg)
+            if InCombatLockdown() then
+                print('|cnNORMAL_FONT_COLOR:AdvancedTooltips:|r Settings can\'t be opened in combat.')
+            else
+                Settings.OpenToCategory(category.ID)
+            end
+        end
+    else
+        DelayedUpdate()
     end
-    DelayedUpdate()
 end)
 
+local function passesModifierCheck()
+    if HATDB['useModifier'] then
+        if HATDB['modifierKey'] == 'shift' and IsShiftKeyDown() then
+            return true
+        elseif HATDB['modifierKey'] == 'ctrl' and IsControlKeyDown() then
+            return true
+        elseif HATDB['modifierKey'] == 'alt' and IsAltKeyDown() then
+            return true
+        end
+    else
+        return true
+    end
+end
+
 local function SearchTreeCached(spellID, tooltip)
-    if HATDB['modifier'] and not IsShiftKeyDown() then return end
+    if not passesModifierCheck() then return end
 
     local spellInfo = C_Spell.GetSpellInfo(spellID)
     if not spellInfo then return end
@@ -223,21 +277,4 @@ if TooltipDataProcessor then
             SearchTreeCached(data.lines[1].tooltipID, tooltip)
         end
     end)
-end
-
-SLASH_HARREKSADVANCEDTOOLTIPS1 = '/hat'
-SlashCmdList.HARREKSADVANCEDTOOLTIPS = function(msg)
-    local response = '|cnNORMAL_FONT_COLOR:Advanced Tooltips:|r '
-    if msg == '' then
-        response = response .. 'Type \'/hat mod\' to toggle displaying extra information only when the shift key is pressed on and off.'
-    elseif msg == 'mod' then
-        if not HATDB then
-            HATDB = { modifier = true }
-        else
-            HATDB.modifier = not HATDB.modifier
-        end
-        local newState = HATDB.modifier and 'on' or 'off'
-        response = response .. 'Shift modifier turned ' .. newState
-    end
-    print(response)
 end
