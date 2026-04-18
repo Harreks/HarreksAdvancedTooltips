@@ -212,7 +212,7 @@ f:SetScript("OnEvent", function(_, event, loadedAddonName)
         local LAMB = NS.LibAdvancedMenuBuilder
         local category = LAMB.CreateOptionsPanel(settings, HATDB, 'Advanced Tooltips ' .. version, 'vertical', parent)
 
-        if HAUS then
+        if HAUS and HAUS.RegisterComponent and type(HAUS.RegisterComponent) == 'function' then
             HAUS.RegisterComponent('HarreksAdvancedTooltips', version, category.ID)
         end
 
