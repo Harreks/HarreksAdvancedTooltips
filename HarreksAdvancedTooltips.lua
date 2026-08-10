@@ -6,7 +6,7 @@ HATDB = HATDB or {}
 local settings = {
     {
         key = "useModifier",
-        ddKey = 'modifierKey',
+        ddKey = "modifierKey",
         type = "checkbox-dropdown",
         text = "Use Modifier",
         default = false,
